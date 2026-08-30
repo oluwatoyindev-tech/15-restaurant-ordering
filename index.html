@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saffron — Order Online</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .layout{display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .tab{padding:8px 16px;border-radius:99px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-weight:600;font-size:.9rem}
+  .tab.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .dish{display:flex;gap:14px;padding:16px}
+  .dish .img{width:70px;height:70px;border-radius:12px;background:linear-gradient(135deg,#e5a11a,#e5484d);display:flex;align-items:center;justify-content:center;font-size:2rem;flex:none}
+  .dish .info{flex:1}
+  .cart{position:sticky;top:84px}
+  .crow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+  .qty button{width:24px;height:24px;border:1px solid var(--border);border-radius:6px;font-weight:700}
+  .hero-r{background:linear-gradient(120deg,#fff4e0,#ffe9e9);border-radius:20px;padding:34px;margin-bottom:24px}
+</style>
+</head>
+<body>
+  <nav class="nav"><div class="wrap">
+    <div class="brand">🍛 Saffron</div>
+    <div class="links"><a href="#">Menu</a><a href="#">About</a><a href="#">Hours</a></div>
+  </div></nav>
+
+  <div class="wrap" style="padding:24px 20px">
+    <div class="hero-r">
+      <span class="pill">Open · delivers in 30 min</span>
+      <h1 style="font-size:2rem;letter-spacing:-.5px">Authentic flavours, delivered warm.</h1>
+      <p class="muted">Order from our kitchen — fresh, fast, and made to order.</p>
+    </div>
+
+    <div class="layout">
+      <div>
+        <div class="tabs" id="tabs"></div>
+        <div class="grid g2" id="menu"></div>
+      </div>
+      <div class="card pad cart">
+        <h3 style="margin-bottom:10px">🛒 Your order</h3>
+        <div id="cart"></div>
+        <div id="cartFoot"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const MENU=[
+    {cat:"Starters",items:[["🥟","Veg Samosa",5.5],["🍢","Chicken Tikka",8.0],["🥗","House Salad",6.0]]},
+    {cat:"Mains",items:[["🍛","Butter Chicken",14.5],["🍲","Lamb Curry",16.0],["🧆","Paneer Masala",13.0],["🍚","Biryani",13.5]]},
+    {cat:"Sides",items:[["🫓","Garlic Naan",3.5],["🍚","Basmati Rice",3.0]]},
+    {cat:"Drinks",items:[["🥭","Mango Lassi",4.0],["🧊","Iced Tea",3.0]]},
+  ];
+  const $=(id)=>document.getElementById(id);
+  let cart={};
+  let active=MENU[0].cat;
+  const money=(n)=>"$"+n.toFixed(2);
+
+  function renderTabs(){ $("tabs").innerHTML=MENU.map(m=>`<div class="tab ${m.cat===active?"active":""}" data-c="${m.cat}">${m.cat}</div>`).join("");
+    $("tabs").querySelectorAll(".tab").forEach(t=>t.onclick=()=>{active=t.dataset.c;renderTabs();renderMenu();}); }
+  function renderMenu(){
+    const items=MENU.find(m=>m.cat===active).items;
+    $("menu").innerHTML=items.map(([e,n,p])=>`
+      <div class="card dish"><div class="img">${e}</div>
+        <div class="info"><div style="font-weight:600">${n}</div><div class="muted" style="font-size:.85rem">Freshly prepared</div>
+        <div class="flex between items" style="margin-top:8px"><b>${money(p)}</b><button class="btn primary sm" onclick="add('${n}',${p})">Add +</button></div></div>
+      </div>`).join("");
+  }
+  window.add=(n,p)=>{ cart[n]=cart[n]||{p,q:0}; cart[n].q++; renderCart(); };
+  window.chg=(n,d)=>{ if(!cart[n])return; cart[n].q+=d; if(cart[n].q<=0)delete cart[n]; renderCart(); };
+  function renderCart(){
+    const names=Object.keys(cart);
+    if(!names.length){ $("cart").innerHTML=`<p class="muted" style="padding:16px 0">Your cart is empty.</p>`; $("cartFoot").innerHTML=""; return; }
+    $("cart").innerHTML=names.map(n=>`<div class="crow"><div style="flex:1"><div style="font-weight:600">${n}</div><div class="muted" style="font-size:.82rem">${money(cart[n].p)}</div></div>
+      <div class="qty flex items gap"><button onclick="chg('${n}',-1)">−</button><span>${cart[n].q}</span><button onclick="chg('${n}',1)">+</button></div>
+      <b style="width:60px;text-align:right">${money(cart[n].p*cart[n].q)}</b></div>`).join("");
+    const total=names.reduce((s,n)=>s+cart[n].p*cart[n].q,0);
+    const fee=2.5;
+    $("cartFoot").innerHTML=`<div class="flex between" style="margin-top:12px"><span class="muted">Subtotal</span><span>${money(total)}</span></div>
+      <div class="flex between"><span class="muted">Delivery</span><span>${money(fee)}</span></div>
+      <div class="flex between" style="font-weight:800;font-size:1.1rem;margin:8px 0"><span>Total</span><span>${money(total+fee)}</span></div>
+      <button class="btn primary block" onclick="checkout(${total+fee})">Checkout</button>`;
+  }
+  window.checkout=(t)=>{ cart={}; renderCart(); alert("Order placed! Total "+money(t)+". (Demo — no payment taken.)"); };
+  renderTabs(); renderMenu(); renderCart();
+</script>
+</body>
+</html>
